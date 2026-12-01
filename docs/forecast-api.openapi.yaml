@@ -1,0 +1,253 @@
+openapi: 3.1.1
+info:
+  title: Depentrade forecast service
+  version: 1.0.0-draft
+  description: |
+    Design for a future, independently deployed Rust service. The first proposed
+    question is whether a company's next fiscal quarter will have lower consolidated
+    revenue than its latest publicly reported quarter. Equal revenue counts as no decline.
+    The outcome is measured from the first published results for the two consecutive quarters.
+
+    ## How the company page uses the service
+
+    On the company page, the Next.js server passes the root company ID, target and
+    UTC cutoff through an application port to an HTTP adapter wired in `core/container.ts`.
+    Render the forecast panel in its own Suspense boundary on `/companies/[companyId]`.
+    The panel shows the event, fiscal quarter, probability, historical baseline and source
+    dates. Supplier selection and the shock slider use the existing scenario profiles.
+    Only the dated company forecast triggers an HTTP read.
+
+    The service owns historical ingestion, feature construction, training and scoring.
+    A research data export supplies immutable graph revisions using Depentrade's company
+    and capability IDs. Rust resolves the financial and graph revisions eligible at the
+    cutoff and returns their identifiers with the estimate.
+
+    Use a server-only service credential and an independent timeout for the forecast panel.
+    Cache issued estimates by company, target and cutoff. A new UTC day uses a new key.
+    A transport failure can be retried and displays “Forecast temporarily unavailable”.
+    A valid abstention displays its reason. The analyst can explore the chain during
+    an outage. For non-200 responses the adapter branches on the HTTP status.
+
+    ## Inputs assembled by Rust
+
+    | Input | Definition at the cutoff |
+    | --- | --- |
+    | Issuer revenue growth | Latest first-reported quarterly revenue divided by the immediately preceding quarter's revenue, minus one. Use the same currency and accounting basis. |
+    | Management outlook | Original midpoint of numerical next-quarter revenue guidance divided by latest quarterly revenue, minus one. Use the arithmetic midpoint for a range. |
+    | Foundry activity | For NVIDIA, use the latest published TSMC monthly revenue divided by revenue in the same month a year earlier, minus one, both in TWD. |
+    | Memory activity | For NVIDIA, use the latest published Micron quarterly revenue divided by the preceding fiscal quarter's revenue, minus one, both in USD. |
+    | Supplier evidence and freshness | Match each supplier signal to an effective, publicly documented edge at the cutoff. Record the age in days of the observation. Count each supplier signal once even if it supplies multiple capabilities. |
+
+    Each financial observation carries its issuer, metric, fiscal period, value, currency,
+    source URL, first publication timestamp and revision ID. Each graph edge carries its
+    dependent, supplier, capability, criticality, evidence level, source URL, known-at time
+    and effective interval. A later correction creates a new vintage. Historical edges
+    need their own dated evidence before they can supply a historical feature.
+    Missing guidance, missing quarters and unverified edges remain missing. Each approved
+    model version specifies the input coverage, freshness and historical support it requires.
+    Use a separately validated issuer-only model when it is eligible and the supplier
+    variant is unavailable. The graph snapshot ID identifies which variant supplied the estimate.
+
+    Primary sources for the proposed series include [NVIDIA results](https://investor.nvidia.com/financial-info/financial-reports/),
+    [TSMC monthly revenue](https://investor.tsmc.com/english/monthly-revenue),
+    [Micron results](https://investors.micron.com/financials/quarterly-results/) and
+    [SEC filing data](https://www.sec.gov/search-filings/edgar-application-programming-interfaces).
+
+    ## Evidence for issuing a probability
+
+    Start with a regularized logistic model of issuer growth and guidance. Test supplier
+    inputs as a second model on the same forecast dates. In an expanding-window evaluation,
+    fit transforms, model weights and any calibration using only outcomes already public
+    at each cutoff. Keep all dates forecasting the same fiscal quarter together. Score at
+    fixed lead times and give each realized quarter equal weight. Compare Brier scores
+    with the historical decline rate and the issuer-only model. Check observed event
+    rates in probability bands, the number of declines and performance in recent periods.
+    Promote the supplier variant only after it shows repeatable incremental value.
+    Log shadow forecasts before results arrive. Abstain when today's inputs fall outside
+    validated support or the sample cannot support a calibrated estimate.
+
+    For each daily cutoff, archive the estimate or abstention. Repeated reads of an
+    issued forecast return the original result. Historical API reads with no archived
+    result return `no_issued_forecast`. Backtests belong in offline evaluation.
+    All input vintages, the model version, training labels and validation outcomes must
+    have been available by the cutoff. Record the actual issue time and suppress an
+    estimate if the target result is already public when the estimate would be issued.
+paths:
+  /v1/companies/{company_id}/forecast:
+    get:
+      operationId: getCompanyForecast
+      summary: Read the forecast for one company at one UTC cutoff
+      security:
+        - serviceToken: []
+      parameters:
+        - name: company_id
+          in: path
+          required: true
+          description: The stable Depentrade company ID used by the chain map.
+          schema: { $ref: '#/components/schemas/CompanyId' }
+          example: nvidia
+        - name: target
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Target' }
+        - name: as_of
+          in: query
+          required: true
+          description: Include information publicly available by 00:00 UTC on this date. Future cutoffs are invalid.
+          schema: { type: string, format: date }
+          example: '2026-12-01'
+      responses:
+        '200':
+          description: A dated estimate or an explicit reason for withholding it.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Forecast' }
+              examples:
+                available:
+                  summary: Fictional issuer and illustrative values for integration testing
+                  value:
+                    company_id: example-semiconductor
+                    target: next_quarter_revenue_decline
+                    as_of: '2026-12-01'
+                    result:
+                      status: available
+                      reference_period: FY2026-Q3
+                      target_period: FY2026-Q4
+                      reference_revenue_usd: 1000000000
+                      probability: 0.30
+                      baseline_probability: 0.24
+                      model_version: example-logistic-v1
+                      trained_through: '2026-09-10T12:00:00Z'
+                      issued_at: '2026-12-01T00:02:00Z'
+                      data_snapshot_id: example-financials-r17
+                      graph_snapshot_id: example-graph-r3
+                      validation: { quarters: 32, declines: 8, brier: 0.16, baseline_brier: 0.19, issuer_only_brier: 0.18 }
+                      sources:
+                        - { signal: issuer_outlook, published_at: '2026-11-18T21:15:00Z', url: 'https://example.org/issuer/q3' }
+                        - { signal: supplier_revenue, published_at: '2026-11-12T08:00:00Z', url: 'https://example.org/supplier/october' }
+                unavailable:
+                  summary: Known company without an approved estimate at the cutoff
+                  value:
+                    company_id: nvidia
+                    target: next_quarter_revenue_decline
+                    as_of: '2026-12-01'
+                    result: { status: unavailable, reason: insufficient_history }
+        '400':
+          description: Malformed company ID, unsupported target, missing parameter or invalid cutoff.
+        '401':
+          description: Missing or invalid service credential.
+        '404':
+          description: Unknown company ID.
+        '503':
+          description: Temporary service or data-store failure. The web app can retry this read.
+components:
+  securitySchemes:
+    serviceToken: { type: http, scheme: bearer }
+  schemas:
+    CompanyId:
+      type: string
+      pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+    Target:
+      type: string
+      enum: [next_quarter_revenue_decline]
+    FiscalPeriod:
+      type: string
+      pattern: '^FY[0-9]{4}-Q[1-4]$'
+      description: Fiscal year and quarter in the issuer's reporting calendar.
+    Probability:
+      type: number
+      minimum: 0
+      maximum: 1
+    Forecast:
+      type: object
+      additionalProperties: false
+      required: [company_id, target, as_of, result]
+      properties:
+        company_id: { $ref: '#/components/schemas/CompanyId' }
+        target: { $ref: '#/components/schemas/Target' }
+        as_of: { type: string, format: date }
+        result:
+          oneOf:
+            - $ref: '#/components/schemas/Estimate'
+            - $ref: '#/components/schemas/Abstention'
+    Estimate:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - reference_period
+        - target_period
+        - reference_revenue_usd
+        - probability
+        - baseline_probability
+        - model_version
+        - trained_through
+        - issued_at
+        - data_snapshot_id
+        - graph_snapshot_id
+        - validation
+        - sources
+      properties:
+        status: { const: available }
+        reference_period: { $ref: '#/components/schemas/FiscalPeriod' }
+        target_period:
+          $ref: '#/components/schemas/FiscalPeriod'
+          description: The fiscal quarter immediately following the reference period.
+        reference_revenue_usd:
+          type: integer
+          minimum: 1
+          description: First-reported consolidated revenue, in whole USD, for the reference quarter. V1 covers USD-reporting issuers.
+        probability:
+          $ref: '#/components/schemas/Probability'
+          description: Estimated probability that first-reported revenue for the target quarter falls below reference_revenue_usd.
+        baseline_probability:
+          $ref: '#/components/schemas/Probability'
+          description: Smoothed issuer decline frequency over the same eligible training quarters, (declines + 1) / (quarters + 2).
+        model_version: { type: string, minLength: 1, description: Immutable identifier for the fitted model including feature and calibration definitions. }
+        trained_through: { type: string, format: date-time, description: Latest publication time of an outcome used to fit the model or calibrator. }
+        issued_at: { type: string, format: date-time, description: Time the service first recorded this estimate for the specified cutoff. }
+        data_snapshot_id: { type: string, minLength: 1, description: Immutable financial data vintage used at inference. }
+        graph_snapshot_id:
+          type: [string, 'null']
+          minLength: 1
+          description: Immutable graph revision used for supplier features. Null identifies an issuer-only estimate.
+        validation: { $ref: '#/components/schemas/Validation' }
+        sources:
+          type: array
+          minItems: 1
+          description: Public evidence supporting the displayed signals. The snapshots retain full input lineage.
+          items:
+            type: object
+            additionalProperties: false
+            required: [signal, published_at, url]
+            properties:
+              signal: { type: string, minLength: 1 }
+              published_at: { type: string, format: date-time }
+              url: { type: string, format: uri, pattern: '^https://' }
+    Validation:
+      type: object
+      additionalProperties: false
+      description: |
+        Walk-forward evidence for this issuer at comparable lead times. Counts are distinct
+        realized quarters. Declines cannot exceed quarters. Each Brier score is the mean
+        squared probability error on the same outcomes. Lower values are better.
+      required: [quarters, declines, brier, baseline_brier, issuer_only_brier]
+      properties:
+        quarters: { type: integer, minimum: 1 }
+        declines: { type: integer, minimum: 0 }
+        brier: { type: number, minimum: 0, maximum: 1 }
+        baseline_brier: { type: number, minimum: 0, maximum: 1 }
+        issuer_only_brier: { type: number, minimum: 0, maximum: 1, description: Score of the growth-and-guidance model evaluated without supplier inputs. }
+    Abstention:
+      type: object
+      additionalProperties: false
+      required: [status, reason]
+      properties:
+        status: { const: unavailable }
+        reason:
+          type: string
+          description: |
+            no_issued_forecast covers an absent archive entry. insufficient_history covers too
+            few resolved events for validation. missing_inputs and stale_inputs cover required
+            observations. outside_training_support covers inputs outside the validated range.
+          enum: [no_issued_forecast, insufficient_history, missing_inputs, stale_inputs, outside_training_support]
