@@ -1,0 +1,65 @@
+{
+  "target": "next_session_close_usd",
+  "snapshot": "e1f881c354f037a04a0d36e77f47448e7d54f17033743468fd252723f593c0fa",
+  "graph_reviewed": "2026-11-30",
+  "first_training_session": "2014-01-09",
+  "validation_start": "2023-05-25",
+  "validation_end": "2024-11-22",
+  "holdout_start": "2024-11-25",
+  "holdout_end": "2026-11-30",
+  "refit_every_sessions": 63,
+  "validation_candidates": [
+    {
+      "family": "supplier_return",
+      "penalty": 1.0,
+      "validation": {
+        "sessions": 378,
+        "mae_usd": 1.8793699429675925,
+        "rmse_usd": 2.7591404043613363,
+        "mape_percent": 2.2309648067792054
+      }
+    },
+    {
+      "family": "supplier_price",
+      "penalty": 0.001,
+      "validation": {
+        "sessions": 378,
+        "mae_usd": 17.45657314216834,
+        "rmse_usd": 22.386986946598707,
+        "mape_percent": 19.991082068006712
+      }
+    }
+  ],
+  "selected": "supplier_return",
+  "supplier_return": {
+    "sessions": 504,
+    "mae_usd": 3.4915716447485328,
+    "rmse_usd": 4.831144634770874,
+    "mape_percent": 2.083501867943782
+  },
+  "supplier_price": {
+    "sessions": 504,
+    "mae_usd": 37.28078101354965,
+    "rmse_usd": 48.05704798766223,
+    "mape_percent": 20.066881166993785
+  },
+  "last_close": {
+    "sessions": 504,
+    "mae_usd": 3.566269798884316,
+    "rmse_usd": 4.989061903148191,
+    "mape_percent": 2.1369598186777155
+  },
+  "historical_drift": {
+    "sessions": 504,
+    "mae_usd": 3.575568328115676,
+    "rmse_usd": 5.012808220626275,
+    "mape_percent": 2.1433293770969715
+  },
+  "nominal_interval_coverage": 0.8,
+  "observed_interval_coverage": 0.8492063492063492,
+  "primary_mae_improvement_vs_last_close_usd": 0.07469815413578355,
+  "paired_mae_improvement_95_interval_usd": [
+    -0.05863624531191354,
+    0.20803255358348155
+  ]
+}

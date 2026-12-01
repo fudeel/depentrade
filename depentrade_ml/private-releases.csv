@@ -1,0 +1,11 @@
+company_id,published,period_end,revenue_eur_m,prior_eur_m,url
+carl-zeiss-smt,2021-12-15,2021-09-30,2298,1833,https://www.zeiss.com/corporate/en/about-zeiss/present/newsroom/press-releases/2021/annual-report-2020-21.html
+carl-zeiss-smt,2022-12-14,2022-09-30,2757,2298,https://www.zeiss.com/corporate/en/about-zeiss/present/newsroom/press-releases/2022/annual-report-2021-22.html
+carl-zeiss-smt,2023-12-19,2023-09-30,3555,2757,https://www.zeiss.com/corporate/en/about-zeiss/present/newsroom/press-releases/2023/zeiss-fiscal-year-end.html
+carl-zeiss-smt,2024-12-17,2024-09-30,4122,3555,https://www.zeiss.com/corporate/en/about-zeiss/present/newsroom/press-releases/2024/end-of-year.html
+carl-zeiss-smt,2025-12-18,2025-09-30,5055,4122,https://www.zeiss.com/corporate/en/about-zeiss/present/newsroom/press-releases/2025/end-of-year.html
+trumpf,2022-10-27,2022-06-30,4200,3500,https://www.trumpf.com/en_GB/newsroom/global-press-releases/press-release-detail-page/release/trumpf-legt-zahlen-fuer-geschaeftsjahr-2021-22-vor-umsatz-steigt-auf-42-milliarden-euro/
+trumpf,2023-10-26,2023-06-30,5400,4200,https://www.trumpf.com/en_US/newsroom/global-press-releases/press-release-detail-page/release/trumpf-sales-revenues-up-27-percent-in-anniversary-year-8250/
+trumpf,2024-10-17,2024-06-30,5200,5400,https://www.trumpf.com/en_INT/newsroom/global-press-releases/press-release-detail-page/release/trumpf-with-declining-sales-and-order-intake-germany-strongest-single-market-for-the-first-time-in-years-leibinger-kammueller-weak-global-economy-ongoing-geopolitical-uncertainties-and-intensifying-competition-are-the-main-causes-8897/
+trumpf,2025-10-22,2025-06-30,4300,5200,https://www.trumpf.com/en_IN/newsroom/global-press-releases/press-release-detail-page/release/global-economic-slowdown-results-in-lower-revenue-at-trumpf-leibinger-kammueller-cautious-signs-of-recovery-9793/
+trumpf,2026-10-15,2026-06-30,4339,4329,https://www.trumpf.com/filestorage/TRUMPF_Master/Corporate/Newsroom/Fiscal_year_figures/2026/20261015-Annual-Press-Conference-Presentation-2026.pdf
