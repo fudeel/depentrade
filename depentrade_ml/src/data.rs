@@ -35,6 +35,8 @@ pub struct Edge {
     pub dependent: String,
     pub supplier: String,
     pub capability: String,
+    #[serde(default)]
+    pub criticality: Option<String>,
 }
 
 impl Listing {
@@ -92,6 +94,23 @@ impl Graph {
             "unreachable companies in research universe"
         );
         Ok(tiers)
+    }
+    /// Weight of each supplier in graph aggregates: the criticality of its strongest edge
+    /// (critical 1, high 0.75, medium 0.5, low 0.25, unrated 0.5) divided by its tier.
+    pub fn supplier_weights(&self) -> Result<BTreeMap<String, f64>> {
+        let tiers = self.tiers()?;
+        let mut weights = BTreeMap::new();
+        for e in &self.edges {
+            let w = match e.criticality.as_deref() {
+                Some("critical") => 1.0,
+                Some("high") => 0.75,
+                Some("low") => 0.25,
+                _ => 0.5,
+            } / tiers[&e.supplier].max(1) as f64;
+            let entry = weights.entry(e.supplier.clone()).or_insert(0.0_f64);
+            *entry = entry.max(w);
+        }
+        Ok(weights)
     }
     /// One shortest, capability-labelled route from each supplier back to the root.
     pub fn example_routes(&self) -> BTreeMap<String, String> {
@@ -161,12 +180,15 @@ pub struct Manifest {
     pub recovered_tail_bars: BTreeMap<String, usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovered_from_snapshot: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sentiment: Option<crate::sentiment::Coverage>,
 }
 pub struct Dataset {
     pub graph: Graph,
     pub manifest: Manifest,
     pub bars: BTreeMap<String, Vec<Bar>>,
     pub releases: BTreeMap<String, Vec<Release>>,
+    pub sentiment: Vec<crate::sentiment::Item>,
 }
 pub fn json<T: DeserializeOwned>(path: &Path) -> Result<T> {
     serde_json::from_reader(BufReader::new(
@@ -198,6 +220,15 @@ pub const DATA_FILES: &[&str] = &[
     "private.csv",
     "window.json",
 ];
+/// Optional snapshot file. Snapshots made before sentiment support do not have it.
+pub const SENTIMENT_FILE: &str = "sentiment.csv";
+pub fn snapshot_files(dir: &Path) -> Vec<&'static str> {
+    let mut files = DATA_FILES.to_vec();
+    if dir.join(SENTIMENT_FILE).is_file() {
+        files.push(SENTIMENT_FILE);
+    }
+    files
+}
 pub const SECURITY_HISTORY: &[u8] = include_bytes!("../security-history.csv");
 pub fn current(dir: &Path) -> Result<PathBuf> {
     let id: String = json(&dir.join("current.json"))?;
@@ -208,16 +239,39 @@ pub fn current(dir: &Path) -> Result<PathBuf> {
     Ok(dir.join(id))
 }
 pub fn publish(tmp: TempDir, dir: &Path, id: &str) -> Result<PathBuf> {
+    publish_with(tmp, dir, id, true)
+}
+/// Moves a staged snapshot to its content address and, when `activate`, points
+/// `current.json` at it.
+pub fn publish_with(tmp: TempDir, dir: &Path, id: &str, activate: bool) -> Result<PathBuf> {
     let out = dir.join(id);
     if let Err(e) = fs::rename(tmp.path(), &out)
         && !out.is_dir()
     {
         return Err(e.into());
     }
-    write_json(&dir.join("current.json"), &id)?;
+    if activate {
+        write_json(&dir.join("current.json"), &id)?;
+    }
     Ok(out)
 }
 impl Dataset {
+    /// Drops everything after `through`, as if the data had been downloaded that day.
+    /// Used to train a model "in the past" and replay it on the sessions that followed.
+    pub fn truncate(&mut self, through: NaiveDate) {
+        for series in self.bars.values_mut() {
+            series.retain(|b| b.date <= through);
+        }
+        for releases in self.releases.values_mut() {
+            releases.retain(|r| r.published <= through);
+        }
+        let end = (through + chrono::Days::new(1))
+            .and_hms_opt(0, 0, 0)
+            .unwrap()
+            .and_utc();
+        self.sentiment.retain(|i| i.published_at < end);
+        self.manifest.through = self.manifest.through.min(through);
+    }
     pub fn load(home: &Path) -> Result<Self> {
         let dir = current(&home.join("data"))?;
         Self::from_dir(&dir)
@@ -225,7 +279,8 @@ impl Dataset {
     pub fn from_dir(dir: &Path) -> Result<Self> {
         let manifest: Manifest = json(&dir.join("manifest.json"))?;
         ensure!(
-            file_hash(dir, DATA_FILES)? == manifest.snapshot && dir.ends_with(&manifest.snapshot),
+            file_hash(dir, &snapshot_files(dir))? == manifest.snapshot
+                && dir.ends_with(&manifest.snapshot),
             "dataset checksum mismatch"
         );
         let graph: Graph = json(&dir.join("universe.json"))?;
@@ -275,11 +330,17 @@ impl Dataset {
                 ensure!(bars.contains_key(&c.id), "missing listing {}", c.id);
             }
         }
+        let ids: BTreeSet<&str> = graph.companies.iter().map(|c| c.id.as_str()).collect();
+        let sentiment: Vec<_> = crate::sentiment::read_items(&dir.join(SENTIMENT_FILE))?
+            .into_iter()
+            .filter(|i| ids.contains(i.company_id.as_str()))
+            .collect();
         Ok(Self {
             graph,
             manifest,
             bars,
             releases,
+            sentiment,
         })
     }
 }

@@ -1,0 +1,347 @@
+{
+  "_comment": "Per-company sentiment sources. news_query is a GDELT DOC 2.0 query; yahoo_symbols feed Yahoo Finance RSS headlines; stocktwits_symbols feed StockTwits trader labels (US tickers only). Edit freely; companies left out fall back to the quoted company name and primary listing.",
+  "companies": {
+    "advantest": {
+      "news_query": "\"Advantest\"",
+      "yahoo_symbols": [
+        "6857.T"
+      ],
+      "stocktwits_symbols": []
+    },
+    "air-liquide": {
+      "news_query": "\"Air Liquide\"",
+      "yahoo_symbols": [
+        "AI.PA"
+      ],
+      "stocktwits_symbols": []
+    },
+    "ajinomoto": {
+      "news_query": "\"Ajinomoto\"",
+      "yahoo_symbols": [
+        "2802.T"
+      ],
+      "stocktwits_symbols": []
+    },
+    "amkor": {
+      "news_query": "\"Amkor Technology\"",
+      "yahoo_symbols": [
+        "AMKR"
+      ],
+      "stocktwits_symbols": [
+        "AMKR"
+      ]
+    },
+    "applied-materials": {
+      "news_query": "\"Applied Materials\"",
+      "yahoo_symbols": [
+        "AMAT"
+      ],
+      "stocktwits_symbols": [
+        "AMAT"
+      ]
+    },
+    "arm": {
+      "news_query": "\"Arm Holdings\"",
+      "yahoo_symbols": [
+        "ARM"
+      ],
+      "stocktwits_symbols": [
+        "ARM"
+      ]
+    },
+    "ase": {
+      "news_query": "(\"ASE Technology\" OR \"ASE Group\")",
+      "yahoo_symbols": [
+        "3711.TW",
+        "ASX"
+      ],
+      "stocktwits_symbols": [
+        "ASX"
+      ]
+    },
+    "asml": {
+      "news_query": "\"ASML\"",
+      "yahoo_symbols": [
+        "ASML.AS",
+        "ASML"
+      ],
+      "stocktwits_symbols": [
+        "ASML"
+      ]
+    },
+    "cadence": {
+      "news_query": "\"Cadence Design\"",
+      "yahoo_symbols": [
+        "CDNS"
+      ],
+      "stocktwits_symbols": [
+        "CDNS"
+      ]
+    },
+    "carl-zeiss-smt": {
+      "news_query": "(\"ZEISS SMT\" OR \"Carl Zeiss SMT\" OR \"ZEISS Semiconductor\")",
+      "yahoo_symbols": [],
+      "stocktwits_symbols": []
+    },
+    "coherent": {
+      "news_query": "\"Coherent Corp\"",
+      "yahoo_symbols": [
+        "COHR"
+      ],
+      "stocktwits_symbols": [
+        "COHR"
+      ]
+    },
+    "corning": {
+      "news_query": "(\"Corning Inc\" OR \"Corning Incorporated\")",
+      "yahoo_symbols": [
+        "GLW"
+      ],
+      "stocktwits_symbols": [
+        "GLW"
+      ]
+    },
+    "delta-electronics": {
+      "news_query": "\"Delta Electronics\"",
+      "yahoo_symbols": [
+        "2308.TW"
+      ],
+      "stocktwits_symbols": []
+    },
+    "dhl-group": {
+      "news_query": "(\"DHL Group\" OR \"Deutsche Post\")",
+      "yahoo_symbols": [
+        "DHL.DE"
+      ],
+      "stocktwits_symbols": []
+    },
+    "disco": {
+      "news_query": "(\"Disco Corp\" OR \"Disco Corporation\")",
+      "yahoo_symbols": [
+        "6146.T"
+      ],
+      "stocktwits_symbols": []
+    },
+    "entegris": {
+      "news_query": "\"Entegris\"",
+      "yahoo_symbols": [
+        "ENTG"
+      ],
+      "stocktwits_symbols": [
+        "ENTG"
+      ]
+    },
+    "fabrinet": {
+      "news_query": "\"Fabrinet\"",
+      "yahoo_symbols": [
+        "FN"
+      ],
+      "stocktwits_symbols": [
+        "FN"
+      ]
+    },
+    "fedex": {
+      "news_query": "\"FedEx\"",
+      "yahoo_symbols": [
+        "FDX"
+      ],
+      "stocktwits_symbols": [
+        "FDX"
+      ]
+    },
+    "foxconn": {
+      "news_query": "(Foxconn OR \"Hon Hai\")",
+      "yahoo_symbols": [
+        "2317.TW"
+      ],
+      "stocktwits_symbols": []
+    },
+    "globalwafers": {
+      "news_query": "\"GlobalWafers\"",
+      "yahoo_symbols": [
+        "6488.TWO"
+      ],
+      "stocktwits_symbols": []
+    },
+    "hanmi-semiconductor": {
+      "news_query": "\"Hanmi Semiconductor\"",
+      "yahoo_symbols": [
+        "042700.KS"
+      ],
+      "stocktwits_symbols": []
+    },
+    "ibiden": {
+      "news_query": "\"Ibiden\"",
+      "yahoo_symbols": [
+        "4062.T"
+      ],
+      "stocktwits_symbols": []
+    },
+    "kla": {
+      "news_query": "(\"KLA Corp\" OR \"KLA Corporation\")",
+      "yahoo_symbols": [
+        "KLAC"
+      ],
+      "stocktwits_symbols": [
+        "KLAC"
+      ]
+    },
+    "lam-research": {
+      "news_query": "\"Lam Research\"",
+      "yahoo_symbols": [
+        "LRCX"
+      ],
+      "stocktwits_symbols": [
+        "LRCX"
+      ]
+    },
+    "linde": {
+      "news_query": "\"Linde plc\"",
+      "yahoo_symbols": [
+        "LIN"
+      ],
+      "stocktwits_symbols": [
+        "LIN"
+      ]
+    },
+    "lumentum": {
+      "news_query": "\"Lumentum\"",
+      "yahoo_symbols": [
+        "LITE"
+      ],
+      "stocktwits_symbols": [
+        "LITE"
+      ]
+    },
+    "micron": {
+      "news_query": "\"Micron Technology\"",
+      "yahoo_symbols": [
+        "MU"
+      ],
+      "stocktwits_symbols": [
+        "MU"
+      ]
+    },
+    "nittobo": {
+      "news_query": "(\"Nitto Boseki\" OR Nittobo)",
+      "yahoo_symbols": [
+        "3110.T"
+      ],
+      "stocktwits_symbols": []
+    },
+    "nvidia": {
+      "news_query": "Nvidia",
+      "yahoo_symbols": [
+        "NVDA"
+      ],
+      "stocktwits_symbols": [
+        "NVDA"
+      ]
+    },
+    "samsung-electronics": {
+      "news_query": "\"Samsung Electronics\"",
+      "yahoo_symbols": [
+        "005930.KS"
+      ],
+      "stocktwits_symbols": []
+    },
+    "shin-etsu": {
+      "news_query": "\"Shin-Etsu Chemical\"",
+      "yahoo_symbols": [
+        "4063.T"
+      ],
+      "stocktwits_symbols": []
+    },
+    "siemens": {
+      "news_query": "(\"Siemens AG\" OR \"Siemens EDA\" OR \"Siemens Digital Industries\")",
+      "yahoo_symbols": [
+        "SIE.DE"
+      ],
+      "stocktwits_symbols": []
+    },
+    "sk-hynix": {
+      "news_query": "\"SK hynix\"",
+      "yahoo_symbols": [
+        "000660.KS"
+      ],
+      "stocktwits_symbols": []
+    },
+    "sumco": {
+      "news_query": "\"SUMCO\"",
+      "yahoo_symbols": [
+        "3436.T"
+      ],
+      "stocktwits_symbols": []
+    },
+    "synopsys": {
+      "news_query": "\"Synopsys\"",
+      "yahoo_symbols": [
+        "SNPS"
+      ],
+      "stocktwits_symbols": [
+        "SNPS"
+      ]
+    },
+    "tokyo-electron": {
+      "news_query": "\"Tokyo Electron\"",
+      "yahoo_symbols": [
+        "8035.T"
+      ],
+      "stocktwits_symbols": []
+    },
+    "tokyo-ohka-kogyo": {
+      "news_query": "\"Tokyo Ohka\"",
+      "yahoo_symbols": [
+        "4186.T"
+      ],
+      "stocktwits_symbols": []
+    },
+    "trumpf": {
+      "news_query": "\"TRUMPF\"",
+      "yahoo_symbols": [],
+      "stocktwits_symbols": []
+    },
+    "tsmc": {
+      "news_query": "(TSMC OR \"Taiwan Semiconductor\")",
+      "yahoo_symbols": [
+        "2330.TW",
+        "TSM"
+      ],
+      "stocktwits_symbols": [
+        "TSM"
+      ]
+    },
+    "unimicron": {
+      "news_query": "\"Unimicron Technology\"",
+      "yahoo_symbols": [
+        "3037.TW"
+      ],
+      "stocktwits_symbols": []
+    },
+    "ups": {
+      "news_query": "\"United Parcel Service\"",
+      "yahoo_symbols": [
+        "UPS"
+      ],
+      "stocktwits_symbols": [
+        "UPS"
+      ]
+    },
+    "vertiv": {
+      "news_query": "\"Vertiv\"",
+      "yahoo_symbols": [
+        "VRT"
+      ],
+      "stocktwits_symbols": [
+        "VRT"
+      ]
+    },
+    "wistron": {
+      "news_query": "\"Wistron\"",
+      "yahoo_symbols": [
+        "3231.TW"
+      ],
+      "stocktwits_symbols": []
+    }
+  }
+}

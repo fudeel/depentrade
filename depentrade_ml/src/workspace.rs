@@ -1,6 +1,6 @@
-use crate::{data, features, import, train};
+use crate::{cycle, data, evaluate, import, sentiment, train};
 use anyhow::{Result, ensure};
-use chrono::{NaiveDate, Utc};
+use chrono::{Days, NaiveDate, Utc};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -41,6 +41,10 @@ fn pointer(dir: &Path) -> Result<Option<String>> {
     Ok(Some(id))
 }
 
+fn yes() -> bool {
+    true
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 enum Action {
@@ -50,19 +54,62 @@ enum Action {
     },
     Train {
         snapshot: String,
+        #[serde(default = "yes")]
+        activate: bool,
+        #[serde(default)]
+        max_horizon: Option<usize>,
+        #[serde(default)]
+        allow_drift: bool,
+        #[serde(default)]
+        holdout: Option<usize>,
+        #[serde(default)]
+        through: Option<NaiveDate>,
     },
     Activate {
         snapshot: String,
+    },
+    ActivateModel {
+        model: String,
+    },
+    SentimentFetch {
+        source: sentiment::Source,
+        #[serde(default)]
+        start: Option<NaiveDate>,
+        #[serde(default)]
+        through: Option<NaiveDate>,
+    },
+    SentimentPackage,
+    Evaluate {
+        #[serde(default)]
+        model: Option<String>,
+    },
+    Cycle {
+        #[serde(default)]
+        retrain: Option<cycle::Retrain>,
     },
 }
 
 impl Action {
     fn valid(&self, home: &Path) -> bool {
+        let today = Utc::now().date_naive();
         match self {
-            Self::Import { start, through } => {
-                start < through && *through <= Utc::now().date_naive()
+            Self::Import { start, through } => start < through && *through <= today,
+            Self::Train {
+                snapshot,
+                max_horizon,
+                holdout,
+                ..
+            } => {
+                snapshot_id(snapshot)
+                    && max_horizon.is_none_or(|h| (1..=60).contains(&h))
+                    && holdout.is_none_or(|h| (63..=1260).contains(&h))
+                    && home
+                        .join("data")
+                        .join(snapshot)
+                        .join("manifest.json")
+                        .is_file()
             }
-            Self::Train { snapshot } | Self::Activate { snapshot } => {
+            Self::Activate { snapshot } => {
                 snapshot_id(snapshot)
                     && home
                         .join("data")
@@ -70,29 +117,91 @@ impl Action {
                         .join("manifest.json")
                         .is_file()
             }
+            Self::ActivateModel { model } => {
+                snapshot_id(model) && home.join("models").join(model).join("model.json").is_file()
+            }
+            Self::SentimentFetch { start, through, .. } => {
+                let through = through.unwrap_or(today);
+                through <= today && start.is_none_or(|s| s <= through)
+            }
+            Self::Evaluate { model } => model.as_ref().is_none_or(|m| {
+                snapshot_id(m) && home.join("models").join(m).join("model.json").is_file()
+            }),
+            Self::SentimentPackage | Self::Cycle { .. } => true,
         }
     }
 
-    fn run(&self, home: &Path) -> Result<String> {
-        let out = match self {
-            Self::Import { start, through } => import::run(home, *start, *through)?,
-            Self::Train { snapshot } => {
-                let dataset = data::Dataset::from_dir(&home.join("data").join(snapshot))?;
-                let panel = features::Panel::build(&dataset)?;
-                train::run(home, &dataset, &panel)?
+    fn run(&self, home: &Path) -> Result<Value> {
+        let now = Utc::now();
+        let id = |p: std::path::PathBuf| {
+            p.file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned()
+        };
+        Ok(match self {
+            Self::Import { start, through } => {
+                json!({"id": id(import::run(home, *start, *through)?)})
+            }
+            Self::Train {
+                snapshot,
+                activate,
+                max_horizon,
+                allow_drift,
+                holdout,
+                through,
+            } => {
+                let mut dataset = data::Dataset::from_dir(&home.join("data").join(snapshot))?;
+                if let Some(through) = through {
+                    dataset.truncate(*through);
+                }
+                let options = train::Options {
+                    activate: *activate,
+                    max_horizon: max_horizon.unwrap_or(train::DEFAULT_MAX_HORIZON),
+                    allow_drift: *allow_drift,
+                    holdout: holdout.unwrap_or(train::DEFAULT_HOLDOUT),
+                };
+                json!({"id": id(train::run(home, &dataset, &options)?), "activated": activate})
             }
             Self::Activate { snapshot } => {
                 let dir = home.join("data");
                 let dataset = data::Dataset::from_dir(&dir.join(snapshot))?;
                 data::write_json(&dir.join("current.json"), &dataset.manifest.snapshot)?;
-                dir.join(snapshot)
+                json!({"id": snapshot})
             }
-        };
-        Ok(out
-            .file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned())
+            Self::ActivateModel { model } => {
+                data::write_json(&home.join("models").join("current.json"), model)?;
+                json!({"id": model})
+            }
+            Self::SentimentFetch {
+                source,
+                start,
+                through,
+            } => {
+                let through = through.unwrap_or(now.date_naive());
+                let start = start.unwrap_or(through - Days::new(90));
+                json!(sentiment::fetch(home, *source, start, through, now)?)
+            }
+            Self::SentimentPackage => json!({"id": id(import::repackage(home, now)?)}),
+            Self::Evaluate { model } => {
+                let s = evaluate::run(home, now, model.as_deref())?;
+                json!({"health": s["health"]})
+            }
+            Self::Cycle { retrain } => {
+                let options = cycle::Options {
+                    retrain: retrain.unwrap_or(cycle::Retrain::Auto),
+                    sources: vec![
+                        sentiment::Source::YahooRss,
+                        sentiment::Source::Stocktwits,
+                        sentiment::Source::Gdelt,
+                    ],
+                    start: "2014-01-01".parse().unwrap(),
+                    max_horizon: train::DEFAULT_MAX_HORIZON,
+                    gdelt_days: 7,
+                };
+                cycle::run(home, &options, now)?
+            }
+        })
     }
 }
 
@@ -124,9 +233,12 @@ impl Workspace {
                 if let Some(job) = slot.as_mut() {
                     job["finished_at"] = json!(Utc::now());
                     match result {
-                        Ok(id) => {
+                        Ok(value) => {
                             job["status"] = json!("succeeded");
-                            job["output_snapshot"] = json!(id);
+                            if let Some(id) = value["id"].as_str() {
+                                job["output_snapshot"] = json!(id);
+                            }
+                            job["result"] = value;
                         }
                         Err(e) => {
                             job["status"] = json!("failed");
@@ -148,15 +260,33 @@ impl Workspace {
                     .into_iter()
                     .filter(|s| snapshot_id(s))
                     .collect();
+                let model_ids: Vec<_> = files(&models)?
+                    .into_iter()
+                    .filter(|s| snapshot_id(s) && models.join(s).join("model.json").is_file())
+                    .collect();
                 let archive: Vec<_> = files(&home.join("forecasts"))?
                     .into_iter()
                     .rev()
                     .filter_map(|s| s.strip_suffix(".json")?.parse::<NaiveDate>().ok())
                     .collect();
-                json!({"datasets":datasets,"active_dataset":pointer(&data_dir)?,
-                       "active_model":pointer(&models)?,"archived_sessions":archive})
+                let paths: Vec<_> = files(&home.join("forecasts").join("paths"))?
+                    .into_iter()
+                    .rev()
+                    .filter_map(|s| s.strip_suffix(".json")?.parse::<NaiveDate>().ok())
+                    .collect();
+                json!({"root": crate::forecast::root_id(home),
+                       "datasets":datasets,"active_dataset":pointer(&data_dir)?,
+                       "models":model_ids,"active_model":pointer(&models)?,
+                       "archived_sessions":archive,"archived_paths":paths,
+                       "sentiment_items": sentiment::load_store(home)?.len()})
             }
             "/v1/workspace/job" => json!(*self.job.lock().unwrap()),
+            "/v1/workspace/evaluation" => evaluate::read(home, 400)?,
+            "/v1/workspace/sentiment" => {
+                let graph: data::Graph = data::json(&home.join("universe.json"))?;
+                sentiment::status(home, &graph)?
+            }
+            "/v1/workspace/sentiment/template" => json!({"csv": sentiment::template()}),
             _ => {
                 if let Some(id) = path
                     .strip_prefix("/v1/workspace/datasets/")
@@ -177,7 +307,17 @@ impl Workspace {
                         let rows = csv::Reader::from_path(dir.join("holdout.csv"))?
                             .deserialize::<train::ForecastRow>()
                             .collect::<Result<Vec<_>, _>>()?;
-                        return Ok((200, json!({"report":report, "sessions":rows})));
+                        let horizons = if dir.join("horizons.csv").is_file() {
+                            csv::Reader::from_path(dir.join("horizons.csv"))?
+                                .deserialize::<train::HorizonRow>()
+                                .collect::<Result<Vec<_>, _>>()?
+                        } else {
+                            Vec::new()
+                        };
+                        return Ok((
+                            200,
+                            json!({"report":report, "sessions":rows, "horizons":horizons}),
+                        ));
                     }
                 }
                 return Ok((404, json!({"error":"workspace_resource_not_found"})));

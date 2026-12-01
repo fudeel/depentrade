@@ -24,6 +24,18 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "ml:console"],
       "port": 8788
+    },
+    {
+      "name": "ml-serve-preview",
+      "runtimeExecutable": "depentrade_ml/target/preview/depentrade-ml.exe",
+      "runtimeArgs": ["--workspace", "depentrade_ml", "serve", "--console-api", "--bind", "127.0.0.1:8797"],
+      "port": 8797
+    },
+    {
+      "name": "ml-console-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--input-type=module", "-e", "process.env.DEPENTRADE_CONSOLE_PORT='8798'; process.env.DEPENTRADE_ML_URL='http://127.0.0.1:8797'; await import(new URL('depentrade_ml/web/server.mjs', 'file:///' + process.cwd().replaceAll('\\\\', '/') + '/'));"],
+      "port": 8798
     }
   ]
 }
