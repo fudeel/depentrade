@@ -6,20 +6,33 @@ use serde_json::{Value, json};
 use std::{collections::BTreeMap, io::Read, net::SocketAddr, path::Path};
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
+/// Largest sentiment CSV accepted from the console.
+const UPLOAD_LIMIT: u64 = 2 * 1024 * 1024;
+
 fn route(home: &Path, path: &str) -> Result<(u16, Value)> {
     let url = Url::parse(&format!("http://localhost{path}"))?;
-    if url.path() != "/v1/companies/nvidia/forecast" {
-        return Ok((404, json!({"error":"unknown_route_or_company"})));
-    }
+    let root = forecast::root_id(home);
+    let segments: Vec<_> = url.path().trim_matches('/').split('/').collect();
+    let path_route = match segments.as_slice() {
+        ["v1", "companies", id, "forecast"] if *id == root => false,
+        ["v1", "companies", id, "forecast", "path"] if *id == root => true,
+        _ => return Ok((404, json!({"error":"unknown_route_or_company"}))),
+    };
     let pairs: Vec<_> = url.query_pairs().collect();
     let q: BTreeMap<_, _> = pairs.iter().cloned().collect();
     let Some(as_of) = q.get("as_of").and_then(|v| v.parse::<NaiveDate>().ok()) else {
         return Ok((400, json!({"error":"invalid_as_of"})));
     };
-    if pairs.len() != 2
-        || q.get("target").map(|v| v.as_ref()) != Some(TARGET)
-        || as_of > Utc::now().date_naive()
-    {
+    if as_of > Utc::now().date_naive() {
+        return Ok((400, json!({"error":"invalid_target_or_cutoff"})));
+    }
+    if path_route {
+        if pairs.len() != 1 {
+            return Ok((400, json!({"error":"invalid_target_or_cutoff"})));
+        }
+        return Ok((200, forecast::predict_path(home, Some(as_of), Utc::now())?));
+    }
+    if pairs.len() != 2 || q.get("target").map(|v| v.as_ref()) != Some(TARGET) {
         return Ok((400, json!({"error":"invalid_target_or_cutoff"})));
     }
     Ok((200, forecast::predict(home, Some(as_of), Utc::now())?))
@@ -47,6 +60,28 @@ fn workspace_route(
     }
     if request.method() == &Method::Get {
         return workspace.read(home, request.url());
+    }
+    if request.method() == &Method::Post && request.url() == "/v1/workspace/sentiment/upload" {
+        if !header("Content-Type").is_some_and(|v| v.starts_with("text/csv")) {
+            return Ok((415, json!({"error":"csv_required"})));
+        }
+        let mut body = Vec::new();
+        request
+            .as_reader()
+            .take(UPLOAD_LIMIT + 1)
+            .read_to_end(&mut body)?;
+        if body.len() as u64 > UPLOAD_LIMIT {
+            return Ok((413, json!({"error":"body_too_large"})));
+        }
+        return Ok(
+            match crate::sentiment::import_csv(home, body.as_slice(), Utc::now()) {
+                Ok(report) => (200, json!(report)),
+                Err(e) => (
+                    400,
+                    json!({"error":"invalid_csv","detail":format!("{e:#}")}),
+                ),
+            },
+        );
     }
     if request.method() != &Method::Post || request.url() != "/v1/workspace/job" {
         return Ok((405, json!({"error":"method_not_allowed"})));

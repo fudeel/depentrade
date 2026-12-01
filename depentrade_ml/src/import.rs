@@ -346,7 +346,8 @@ pub fn run(home: &Path, start: NaiveDate, end: NaiveDate) -> Result<PathBuf> {
     prices.into_inner()?.finish()?.sync_all()?;
     private.flush()?;
     drop(private);
-    let snapshot = file_hash(out, DATA_FILES)?;
+    let sentiment = package_sentiment(home, out, now)?;
+    let snapshot = file_hash(out, &snapshot_files(out))?;
     let manifest = Manifest {
         snapshot: snapshot.clone(),
         start,
@@ -357,11 +358,48 @@ pub fn run(home: &Path, start: NaiveDate, end: NaiveDate) -> Result<PathBuf> {
         coverage,
         recovered_from_snapshot: prior.as_ref().filter(|_|!recovered.is_empty()).map(|p|p.manifest.snapshot.clone()),
         recovered_tail_bars: recovered,
+        sentiment,
         private_source: "Reviewed figures from the dated issuer releases cited in private.csv. ZEISS SMT segment and TRUMPF group annual sales in EUR millions.".into(),
     };
     write_json(&out.join("manifest.json"), &manifest)?;
     publish(stage, &dir, &snapshot)
 }
+/// Copies the sentiment store (items already public at `now`) into a staged snapshot.
+fn package_sentiment(
+    home: &Path,
+    out: &Path,
+    now: DateTime<Utc>,
+) -> Result<Option<crate::sentiment::Coverage>> {
+    let items: Vec<_> = crate::sentiment::load_store(home)?
+        .into_iter()
+        .filter(|i| i.published_at <= now)
+        .collect();
+    if items.is_empty() {
+        return Ok(None);
+    }
+    crate::sentiment::write_items(&out.join(SENTIMENT_FILE), &items)?;
+    Ok(Some(crate::sentiment::coverage(&items, Some(now))))
+}
+
+/// Publishes a new snapshot with the active snapshot's market data and the current
+/// sentiment store, without downloading prices again.
+pub fn repackage(home: &Path, now: DateTime<Utc>) -> Result<PathBuf> {
+    let dir = home.join("data");
+    let active = current(&dir)?;
+    let data = Dataset::from_dir(&active)?;
+    let stage = tempfile::tempdir_in(&dir)?;
+    let out = stage.path();
+    for name in DATA_FILES {
+        fs::copy(active.join(name), out.join(name))?;
+    }
+    let mut manifest = data.manifest;
+    manifest.sentiment = package_sentiment(home, out, now)?;
+    let snapshot = file_hash(out, &snapshot_files(out))?;
+    manifest.snapshot = snapshot.clone();
+    write_json(&out.join("manifest.json"), &manifest)?;
+    publish(stage, &dir, &snapshot)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
