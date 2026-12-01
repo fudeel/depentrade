@@ -1,0 +1,13 @@
+# depentrade_ml snapshots are content-addressed: their folder names and the checks in
+# data.rs / forecast.rs are SHA-256 hashes of the exact file bytes. Line-ending
+# conversion (core.autocrlf on Windows) would rewrite LF as CRLF on checkout and make
+# every dataset and model fail its checksum, so Git must store and check out these
+# files byte for byte. Diffs still work; only conversion is disabled.
+depentrade_ml/data/** -text
+depentrade_ml/models/** -text
+depentrade_ml/forecasts/** -text
+depentrade_ml/sentiment/** -text
+# Embedded in the binary with include_bytes! and compared with each model's copy.
+depentrade_ml/security-history.csv -text
+# Copied into every dataset snapshot; snapshots compare its hash with each other.
+depentrade_ml/universe.json -text
