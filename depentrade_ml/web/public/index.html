@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Depentrade · Model console</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">∿</span>Depentrade
+        <span class="product">Model console</span>
+      </div>
+      <span id="connection" role="status">Connecting…</span>
+    </header>
+    <main>
+      <nav aria-label="Workspace">
+        <a href="#evaluation">Evaluation</a><a href="#forecasts">Forecasts</a
+        ><a href="#datasets">Datasets</a>
+      </nav>
+      <div id="notice" role="alert" hidden></div>
+      <section id="evaluation">
+        <div class="heading">
+          <div>
+            <p class="overline">NVIDIA / NVDA</p>
+            <h1>Model evaluation</h1>
+          </div>
+          <span class="meta" id="holdout-dates"></span>
+        </div>
+        <p class="empty" id="no-model" hidden>
+          Train a model from a dataset to see its evaluation.
+        </p>
+        <div id="evaluation-data" hidden>
+          <div class="metrics">
+            <div>
+              <span>Mean absolute error</span><strong id="mae"></strong
+              ><small>Selected model · USD per share</small>
+            </div>
+            <div>
+              <span>Previous-close error</span><strong id="baseline"></strong
+              ><small>Carry-forward baseline · USD per share</small>
+            </div>
+            <div>
+              <span>Interval coverage</span><strong id="coverage"></strong
+              ><small>Share of closes within the 80% interval</small>
+            </div>
+          </div>
+          <article class="chart-card">
+            <div class="card-title">
+              <div>
+                <h2>Expected vs. actual close</h2>
+                <p id="chart-subtitle"></p>
+              </div>
+              <div class="legend"><span>Actual</span><span>Expected</span></div>
+            </div>
+            <canvas
+              id="chart"
+              role="img"
+              aria-label="Holdout prices in USD. Use the session slider below for exact values."
+            ></canvas>
+            <div class="scrub">
+              <label for="session">Inspect session</label
+              ><input id="session" type="range" min="0" value="0" /><output
+                id="session-value"
+                for="session"
+              ></output>
+            </div>
+          </article>
+          <article>
+            <h2>Model comparison</h2>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Method</th>
+                    <th>MAE · USD</th>
+                    <th>RMSE · USD</th>
+                    <th>MAPE</th>
+                  </tr>
+                </thead>
+                <tbody id="comparison"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="forecasts" hidden>
+        <div class="heading">
+          <div>
+            <p class="overline">NVIDIA / NVDA</p>
+            <h1>Forecasts</h1>
+          </div>
+        </div>
+        <article>
+          <h2>Test a session</h2>
+          <p>
+            Request a closing-price forecast or replay an archived issuance.
+          </p>
+          <form id="forecast-form">
+            <label
+              >Session date (UTC)<input
+                type="date"
+                id="forecast-date"
+                required /></label
+            ><button>Run forecast</button>
+          </form>
+          <div id="forecast-result" role="status"></div>
+        </article>
+        <article>
+          <h2>Issued forecasts</h2>
+          <p>Open a session to see its original estimate.</p>
+          <div id="archives" class="chips"></div>
+        </article>
+      </section>
+      <section id="datasets" hidden>
+        <div class="heading">
+          <div>
+            <p class="overline">NVIDIA / NVDA</p>
+            <h1>Dataset library</h1>
+          </div>
+        </div>
+        <article>
+          <h2>Import market data</h2>
+          <p>
+            A successful import publishes a new active snapshot. Earlier
+            versions remain available.
+          </p>
+          <form id="import-form">
+            <label
+              >From<input
+                type="date"
+                id="start"
+                min="1970-01-01"
+                value="2014-01-01"
+                required /></label
+            ><label>Through<input type="date" id="through" required /></label
+            ><button class="job-action">Import dataset</button>
+          </form>
+        </article>
+        <article>
+          <div class="card-title">
+            <h2>Dataset snapshots</h2>
+            <span id="dataset-count" class="meta"></span>
+          </div>
+          <label>Inspect snapshot<select id="snapshot"></select></label>
+          <div id="manifest-details" hidden>
+            <p id="dataset-meta"></p>
+            <div class="actions">
+              <button id="train" class="job-action">Train model</button
+              ><button id="activate" class="secondary job-action">
+                Use for forecasts
+              </button>
+            </div>
+            <p>
+              Training publishes a new active model. “Use for forecasts” changes
+              the active input dataset.
+            </p>
+            <label
+              >Filter coverage<input
+                type="search"
+                id="filter"
+                placeholder="Company or symbol"
+            /></label>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Company</th>
+                    <th>Listing</th>
+                    <th>Tier</th>
+                    <th>Observations</th>
+                    <th>Latest</th>
+                  </tr>
+                </thead>
+                <tbody id="companies"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+        <article>
+          <h2>Latest job</h2>
+          <p id="job" role="status">No job in this server session.</p>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

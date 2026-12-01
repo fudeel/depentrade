@@ -7,6 +7,7 @@ mod import;
 mod model;
 mod server;
 mod train;
+mod workspace;
 
 use anyhow::Result;
 use chrono::{NaiveDate, Utc};
@@ -44,6 +45,9 @@ enum Command {
     Serve {
         #[arg(long, default_value = "127.0.0.1:8787")]
         bind: std::net::SocketAddr,
+        /// Enable local dataset, training and evaluation endpoints for the operator console.
+        #[arg(long)]
+        console_api: bool,
     },
 }
 fn main() -> Result<()> {
@@ -67,7 +71,7 @@ fn main() -> Result<()> {
             "{}",
             serde_json::to_string_pretty(&forecast::predict(&cli.workspace, as_of, Utc::now())?)?
         ),
-        Command::Serve { bind } => server::serve(&cli.workspace, bind)?,
+        Command::Serve { bind, console_api } => server::serve(&cli.workspace, bind, console_api)?,
     }
     Ok(())
 }

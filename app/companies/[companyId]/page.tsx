@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getCoveredCompanyIds, getDependencyChainView } from "@/app/_lib/dependency-chain";
 import { ChainHeader } from "@/components/chain/ChainHeader";
 import { ChainWorkspace } from "@/components/chain/ChainWorkspace";
+import { PriceForecast } from "@/components/chain/PriceForecast";
 
 type Params = PageProps<"/companies/[companyId]">["params"];
 
@@ -26,6 +27,9 @@ export default function CompanyPage({ params }: PageProps<"/companies/[companyId
     <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
       <Suspense fallback={<div className="h-28 animate-pulse rounded-2xl bg-panel" />}>
         <Header params={params} />
+      </Suspense>
+      <Suspense fallback={<div aria-label="Loading forecast" className="h-20 animate-pulse rounded-2xl bg-panel" />}>
+        <PriceForecast params={params} />
       </Suspense>
       <Suspense fallback={<div className="h-[720px] animate-pulse rounded-2xl bg-panel" />}>
         <Workspace params={params} />
