@@ -12,6 +12,18 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["next", "start", "-p", "3001"],
       "port": 3001
+    },
+    {
+      "name": "ml-serve",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "ml:serve"],
+      "port": 8787
+    },
+    {
+      "name": "ml-console",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "ml:console"],
+      "port": 8788
     }
   ]
 }

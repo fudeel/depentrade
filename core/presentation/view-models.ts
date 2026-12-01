@@ -124,3 +124,57 @@ export interface MethodologyView {
   readonly analyzers: readonly AnalyzerDescription[];
   readonly impactModel: { readonly hopDamping: number; readonly unconstrainedUpside: number };
 }
+
+/** One hop of a supplier's path to the forecast company: "<capability> → <dependent>". */
+export interface ForecastRouteStepView {
+  readonly capability: string;
+  readonly dependent: string;
+}
+
+export interface SupplierEffectView {
+  readonly companyId: string;
+  readonly name: string;
+  readonly domainId: string | null;
+  /** Dollar change in the estimate from this supplier's current inputs vs. its training average. */
+  readonly priceEffectUsd: number;
+  /** Ordered supplier → forecast company; empty when the service sent no path. */
+  readonly route: readonly ForecastRouteStepView[];
+}
+
+interface ForecastPanelBase {
+  readonly companyName: string;
+  /** ISO date of the requested Nasdaq session. */
+  readonly session: string;
+}
+
+export type PriceForecastView =
+  | (ForecastPanelBase & {
+      readonly status: "issued";
+      readonly expectedCloseUsd: number;
+      readonly interval80Usd: readonly [number, number];
+      readonly previousSession: string;
+      readonly previousCloseUsd: number;
+      /** Expected close vs. previous close, in percent. */
+      readonly changePercent: number;
+      /** ISO date-times (UTC). */
+      readonly cutoffUtc: string;
+      readonly issuedAt: string;
+      readonly issuedDuringSession: boolean;
+      readonly supplierEffects: readonly SupplierEffectView[];
+      readonly suppliersAvailable: number;
+      readonly model: {
+        readonly label: string;
+        /** Short, human-comparable prefix of the immutable model hash. */
+        readonly version: string;
+        readonly trainedThrough: string;
+      };
+      readonly holdout: {
+        readonly sessions: number;
+        readonly modelMaeUsd: number;
+        readonly previousCloseMaeUsd: number;
+        /** 0..1 share of holdout closes inside the 80% interval. */
+        readonly intervalCoverage: number;
+      };
+    })
+  | (ForecastPanelBase & { readonly status: "withheld"; readonly message: string })
+  | (ForecastPanelBase & { readonly status: "failed"; readonly message: string; readonly retryable: boolean });

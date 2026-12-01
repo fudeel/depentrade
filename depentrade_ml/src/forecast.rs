@@ -78,6 +78,11 @@ pub fn predict(home: &Path, requested: Option<NaiveDate>, now: DateTime<Utc>) ->
         if session != now.date_naive() {
             return Ok(unavailable(session, "no_issued_forecast"));
         }
+        // Weekends and exchange holidays never get a forecast. Answer before loading
+        // the dataset so clients can tell this apart from data that has not arrived yet.
+        if !crate::calendar::is_session(session) {
+            return Ok(unavailable(session, "no_trading_session"));
+        }
     }
     let data = Dataset::load(home)?;
     let panel = Panel::build(&data)?;
@@ -184,5 +189,18 @@ mod tests {
         assert_eq!(predict(home.path(), Some(day), now).unwrap()["price"], 4);
         let absent = predict(home.path(), Some("2026-01-05".parse().unwrap()), now).unwrap();
         assert_eq!(absent["result"]["reason"], "no_issued_forecast");
+    }
+    #[test]
+    fn todays_weekend_or_holiday_is_not_a_session_and_needs_no_dataset() {
+        let home = tempfile::tempdir().unwrap();
+        for (day, now) in [
+            ("2026-11-28", "2026-11-28T12:00:00Z"), // Saturday
+            ("2026-11-26", "2026-11-26T12:00:00Z"), // Thanksgiving
+        ] {
+            let session: NaiveDate = day.parse().unwrap();
+            let value = predict(home.path(), Some(session), now.parse().unwrap()).unwrap();
+            assert_eq!(value["result"]["reason"], "no_trading_session");
+            assert_eq!(value["as_of"], day);
+        }
     }
 }

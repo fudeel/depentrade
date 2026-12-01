@@ -24,7 +24,7 @@ cargo run --release --locked -- predict
 
 ## Calling from Next.js
 
-Call the Rust server from the company page's server-side adapter. The price target is `next_session_close_usd`. The separate quarterly revenue target in the project's design document is a different research question.
+The company page calls the Rust server through `HttpPriceForecastService` (`core/infrastructure/forecast/`), wired in `core/container.ts`. Configure it with `DEPENTRADE_ML_URL` and, when the service requires one, `DEPENTRADE_ML_TOKEN` (see `.env.example` in the repository root). The price target is `next_session_close_usd`. The separate quarterly revenue target in the project's design document is a different research question.
 
 ```http
 GET /v1/companies/nvidia/forecast?target=next_session_close_usd&as_of=2026-12-01
@@ -42,7 +42,7 @@ The `as_of` date identifies the target Nasdaq session. The price model's informa
 | `result.holdout` | Measured price errors and interval coverage on subsequent sessions |
 | `result.model_version`, `training_snapshot`, `input_snapshot` | Immutable identifiers for replay and audit |
 
-A valid request with insufficient coverage, an incompatible price basis, a closed issuance window or no archived historical forecast returns HTTP 200 with `result.status = unavailable` and a reason. The historical evaluation is in `holdout.csv`. Invalid parameters return 400, an unknown company or route returns 404, and a storage failure returns 503. The default listener is `127.0.0.1:8787`. Set `DEPENTRADE_ML_TOKEN` to require a bearer credential. A non-loopback listener requires that credential.
+A valid request for a date that is not a Nasdaq session, before the data cutoff, with insufficient coverage, an incompatible price basis, a closed issuance window or no archived historical forecast returns HTTP 200 with `result.status = unavailable` and a reason (`no_trading_session`, `waiting_for_session_data`, `insufficient_supplier_coverage`, `refit_required`, `session_closed`, `no_issued_forecast`). The historical evaluation is in `holdout.csv`. Invalid parameters return 400, an unknown company or route returns 404, and a storage failure returns 503. The default listener is `127.0.0.1:8787`. Set `DEPENTRADE_ML_TOKEN` to require a bearer credential. A non-loopback listener requires that credential.
 
 ## Data and cutoff
 
