@@ -1,0 +1,80 @@
+import { gics, listed, sic } from "../builders";
+import type { CompanyRecord } from "../records";
+
+export const materialsCompanies: readonly CompanyRecord[] = [
+  {
+    id: "shin-etsu",
+    name: "Shin-Etsu Chemical",
+    country: "JP",
+    listings: [listed("TSE", "4063")],
+    classifications: [gics("151010", "Chemicals")],
+    summary: "World's largest silicon-wafer maker; also produces photoresists, photomask blanks and PVC.",
+  },
+  {
+    id: "sumco",
+    name: "SUMCO",
+    country: "JP",
+    listings: [listed("TSE", "3436")],
+    classifications: [gics("45301010", "Semiconductor Materials & Equipment")],
+    summary: "Second-largest silicon-wafer maker.",
+  },
+  {
+    id: "globalwafers",
+    name: "GlobalWafers",
+    country: "TW",
+    listings: [listed("TPEX", "6488")],
+    classifications: [gics("45301010", "Semiconductor Materials & Equipment")],
+    summary: "Third-largest silicon-wafer maker, with fabs in Asia, Europe and the US.",
+    ownership: "Controlled by Sino-American Silicon Products.",
+  },
+  {
+    id: "tokyo-ohka-kogyo",
+    name: "Tokyo Ohka Kogyo (TOK)",
+    country: "JP",
+    listings: [listed("TSE", "4186")],
+    classifications: [],
+    summary: "Leading photoresist supplier, including EUV and KrF resists.",
+  },
+  {
+    id: "linde",
+    name: "Linde",
+    country: "GB",
+    listings: [listed("NASDAQ", "LIN")],
+    classifications: [gics("15101040", "Industrial Gases"), sic("2810", "Industrial Inorganic Chemicals")],
+    summary: "Largest industrial-gas company; builds and runs on-site gas plants for fabs.",
+    ownership: "Incorporated in Ireland; principal executive offices in the UK.",
+  },
+  {
+    id: "air-liquide",
+    name: "Air Liquide",
+    country: "FR",
+    listings: [listed("EURONEXT_PARIS", "AI")],
+    classifications: [gics("15101040", "Industrial Gases")],
+    summary: "Industrial-gas major with a large electronics-gases business in Taiwan, Korea and Japan.",
+  },
+  {
+    id: "entegris",
+    name: "Entegris",
+    country: "US",
+    listings: [listed("NASDAQ", "ENTG")],
+    classifications: [gics("45301010", "Semiconductor Materials & Equipment"), sic("3089", "Plastics Products, NEC")],
+    summary: "Filtration, purification, CMP consumables and high-purity materials handling for fabs.",
+  },
+  {
+    id: "ajinomoto",
+    name: "Ajinomoto",
+    country: "JP",
+    listings: [listed("TSE", "2802")],
+    classifications: [gics("30202030", "Packaged Foods & Meats")],
+    summary:
+      "Seasonings and food group — and the near-sole maker of Ajinomoto Build-up Film (ABF), the dielectric inside every high-end CPU/GPU package substrate.",
+  },
+  {
+    id: "nittobo",
+    name: "Nitto Boseki (Nittobo)",
+    country: "JP",
+    listings: [listed("TSE", "3110")],
+    classifications: [],
+    summary: "Glass-fiber maker; leading supplier of low-CTE 'T-glass' cloth for high-end substrates.",
+  },
+];
