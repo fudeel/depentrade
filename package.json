@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "ml:serve": "cargo run --release --locked --manifest-path depentrade_ml/Cargo.toml -- serve --console-api",
-    "ml:console": "node depentrade_ml/web/server.mjs"
+    "ml:console": "node depentrade_ml/web/server.mjs",
+    "docs:screenshots": "node scripts/docs-screenshots.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

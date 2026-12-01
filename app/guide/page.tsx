@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getCoveredCompanyIds, getDependencyChainView, getMethodologyView } from "@/app/_lib/dependency-chain";
+import { PriceForecastPanel } from "@/components/chain/PriceForecast";
 import { Formula, GuideSection, GuideToc, MapIllustration, Points, type TocItem } from "@/components/guide/GuideBlocks";
 import { CriticalityBars, DomainDot, EvidenceDot, formatSigned } from "@/components/ui/indicators";
-import type { DependencyChainView, MethodologyView } from "@/core/presentation/view-models";
+import type { DependencyChainView, MethodologyView, PriceForecastView } from "@/core/presentation/view-models";
 
 export const metadata: Metadata = {
   title: "Guide",
-  description: "How to read the chain map, how impact is simulated, and where the data comes from.",
+  description: "How to read the chain map, how impact is simulated, how to read the price forecast, and where the data comes from.",
 };
 
 const TOC: readonly TocItem[] = [
@@ -19,6 +20,7 @@ const TOC: readonly TocItem[] = [
   { id: "levels", label: "Criticality & evidence" },
   { id: "registration", label: "Official registration" },
   { id: "insights", label: "Insights" },
+  { id: "forecast", label: "Price forecast" },
   { id: "data", label: "Data & limits" },
 ];
 
@@ -65,7 +67,16 @@ export default async function GuidePage() {
               { term: "Shock (−100…+100)", text: "Share of that supplier's relevant capacity lost or gained. −100 is a full outage; +100 is a doubling or a major breakthrough." },
               {
                 term: "Impact score",
-                text: "Roughly the share of the company's output exposed to that shock, from −100 to +100. It is a relative index for comparing risks — not a forecast of revenue or share price.",
+                text: (
+                  <>
+                    Roughly the share of the company&apos;s output exposed to that shock, from −100 to +100. It is a relative index for comparing risks — not a
+                    forecast of revenue or share price. The separate, data-driven{" "}
+                    <a href="#forecast" className="font-medium text-brand hover:underline">
+                      price forecast
+                    </a>{" "}
+                    is explained below.
+                  </>
+                ),
               },
               { term: "Colours", text: <><span className="text-neg">Red</span> hurts, <span className="text-pos">green</span> helps. Animated lines trace the path back to the company.</> },
               { term: "Ripple", text: "Every intermediate company the shock passes through, with its own score." },
@@ -113,6 +124,45 @@ export default async function GuidePage() {
           </div>
         </GuideSection>
 
+        <GuideSection
+          id="forecast"
+          title="Price forecast"
+          lead="Where a forecast service covers the company, its page shows a dated estimate of the next Nasdaq closing price, learned from the prices of the company's suppliers."
+        >
+          <p>
+            Unlike the impact score, the forecast is a statistical model trained on years of supplier and company prices by a separate service,{" "}
+            <span className="num text-[13px]">depentrade_ml</span>. Shocks you simulate on the map do not change it.
+          </p>
+          <ForecastIllustration />
+          <Points
+            items={[
+              { term: "Expected close", text: "The model's estimate of the session's closing price in US dollars, and its change from the previous close." },
+              {
+                term: "80% interval",
+                text: "A range built from the model's past errors: in the backtest it contained the actual close in about 80% of sessions. On the bar, the dot is the estimate and the tick the previous close.",
+              },
+              {
+                term: "Supplier effects",
+                text: "How much each supplier's current prices move the estimate, compared with that supplier at its training average. The path shows how the supplier reaches the company on the map.",
+              },
+              {
+                term: "Backtest",
+                text: "Average dollar miss on sessions the model never saw, next to simply carrying the previous close forward — the benchmark any price model has to beat.",
+              },
+              {
+                term: "Model",
+                text: "A short hash of the exact fitted model and the last session it was trained on, so an estimate can always be traced and replayed.",
+              },
+            ]}
+          />
+          <p>
+            <strong className="text-ink">Timing.</strong> Inputs are frozen at <span className="num text-ink">09:00 UTC</span> on each Nasdaq session: Asian
+            markets have closed for the day, while European and US suppliers contribute earlier closes. The estimate is recorded once and shown unchanged for the
+            rest of the day. It may be issued after the US open, but it never uses data from after the cutoff.
+          </p>
+          <ForecastStates />
+        </GuideSection>
+
         <GuideSection id="data" title="Data & limits">
           <ul className="flex list-disc flex-col gap-2 pl-5 marker:text-ink-4">
             <li>Links come from company filings (e.g. NVIDIA&apos;s Form 10-K), official announcements, and industry and press reporting. Each link names its source.</li>
@@ -122,6 +172,10 @@ export default async function GuidePage() {
             </li>
             <li>&ldquo;Constrained&rdquo; capabilities are an analyst judgment as of the review date and change over time.</li>
             <li>Shares between suppliers come from criticality weights, not measured market shares. Inventories, contracts, pricing power and timing are not modelled.</li>
+            <li>
+              The price forecast measures statistical association. Shared industry and market moves can explain a supplier effect, so it does not show cause. The
+              backtest applies today&apos;s supplier list to past prices.
+            </li>
             <li>Research data. Not investment advice.</li>
           </ul>
           {example?.coverage && (
@@ -327,6 +381,79 @@ function RegistrationExamples({ view }: { view: DependencyChainView }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** Illustrative values on generic names: shows the real panel component, never a real forecast. */
+const EXAMPLE_FORECAST: PriceForecastView = {
+  status: "issued",
+  companyName: "Example Co.",
+  session: "2026-12-01",
+  expectedCloseUsd: 120.4,
+  interval80Usd: [116.2, 124.9],
+  previousSession: "2026-11-30",
+  previousCloseUsd: 119.8,
+  changePercent: (120.4 / 119.8 - 1) * 100,
+  cutoffUtc: "2026-12-01T09:00:00Z",
+  issuedAt: "2026-12-01T09:05:00Z",
+  issuedDuringSession: false,
+  supplierEffects: [
+    { companyId: "a", name: "Foundry A", domainId: "fabrication", priceEffectUsd: 0.84, route: [{ capability: "Leading-edge foundry", dependent: "Example Co." }] },
+    {
+      companyId: "b",
+      name: "Wafer maker B",
+      domainId: "materials",
+      priceEffectUsd: 0.52,
+      route: [
+        { capability: "Silicon wafers", dependent: "Foundry A" },
+        { capability: "Leading-edge foundry", dependent: "Example Co." },
+      ],
+    },
+    { companyId: "c", name: "Memory maker C", domainId: "memory", priceEffectUsd: -0.37, route: [{ capability: "High-bandwidth memory", dependent: "Example Co." }] },
+    { companyId: "d", name: "Substrate maker D", domainId: "packaging", priceEffectUsd: 0.21, route: [{ capability: "Package substrates", dependent: "Example Co." }] },
+  ],
+  suppliersAvailable: 40,
+  model: { label: "Supplier returns applied to the previous close", version: "a1b2c3d4e5f6", trainedThrough: "2026-11-30" },
+  holdout: { sessions: 504, modelMaeUsd: 2.8, previousCloseMaeUsd: 2.9, intervalCoverage: 0.84 },
+};
+
+function ForecastIllustration() {
+  return (
+    <figure className="flex flex-col gap-2">
+      <PriceForecastPanel view={EXAMPLE_FORECAST} />
+      <figcaption className="text-[12px] text-ink-4">Example layout with illustrative values for a fictional company — not a forecast.</figcaption>
+    </figure>
+  );
+}
+
+/** What the panel says when there is no estimate, and why. */
+function ForecastStates() {
+  const states = [
+    { when: "Weekend or exchange holiday", says: "Nasdaq is closed today." },
+    { when: "Before 09:00 UTC, or today's prices are not imported yet", says: "Waiting for today's supplier prices." },
+    { when: "Fewer than 80% of listed suppliers have recent prices", says: "Too few suppliers have recent prices." },
+    { when: "Price history changed since training", says: "The model needs retraining." },
+    { when: "US close passed with no estimate issued", says: "The session closed before a forecast was issued." },
+    { when: "Service down or not responding", says: "Forecast temporarily unavailable, with a Retry button." },
+  ];
+  return (
+    <div className="overflow-hidden rounded-xl border border-line bg-panel">
+      <div className="grid grid-cols-[1fr_1fr] gap-3 border-b border-line px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-4">
+        <span>When</span>
+        <span>The panel says</span>
+      </div>
+      <ul className="divide-y divide-line text-[13px]">
+        {states.map((state) => (
+          <li key={state.when} className="grid grid-cols-[1fr_1fr] gap-3 px-4 py-2.5">
+            <span className="text-ink-2">{state.when}</span>
+            <span className="text-ink">{state.says}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="border-t border-line px-4 py-2.5 text-[12px] text-ink-3">
+        The chain map, shock simulator and insights work the same whether or not a forecast is available.
+      </p>
     </div>
   );
 }

@@ -24,10 +24,13 @@ const signColor = (value: number) => (value > 0 ? "var(--pos)" : value < 0 ? "va
 /** "15:58 UTC" */
 const utcTime = (iso: string) => `${new Date(iso).toISOString().slice(11, 16)} UTC`;
 
-/** Dated closing-price estimate from the depentrade_ml service, or why there is none. */
+/**
+ * Dated closing-price estimate from the depentrade_ml service, or why there is none.
+ * Layout follows the panel's own width (container queries), so it also fits narrow columns such as the Guide.
+ */
 export function PriceForecastPanel({ view }: { view: PriceForecastView }) {
   return (
-    <section aria-labelledby="forecast-title" className="overflow-hidden rounded-2xl border border-line bg-panel">
+    <section aria-labelledby="forecast-title" className="@container overflow-hidden rounded-2xl border border-line bg-panel">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-3.5">
         <h2 id="forecast-title" className="font-semibold tracking-tight">
           {view.companyName} closing-price forecast
@@ -52,7 +55,7 @@ function Issued({ view }: { view: IssuedView }) {
   const [low, high] = view.interval80Usd;
   return (
     <>
-      <div className="grid gap-px bg-line lg:grid-cols-[minmax(0,24rem)_1fr]">
+      <div className="grid gap-px bg-line @4xl:grid-cols-[minmax(0,24rem)_1fr]">
         <div className="flex flex-col gap-3 bg-panel px-5 py-4">
           <div>
             <div className="flex items-baseline gap-3">
@@ -117,7 +120,7 @@ function Issued({ view }: { view: IssuedView }) {
 function EffectRow({ effect }: { effect: SupplierEffectView }) {
   const route = effect.route.map((step) => `${step.capability} → ${step.dependent}`).join(" · ");
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-baseline gap-x-3 border-b border-line py-1.5 last:border-b-0 sm:grid-cols-[minmax(0,10rem)_4.5rem_minmax(0,1fr)]">
+    <li className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-baseline gap-x-3 border-b border-line py-1.5 last:border-b-0 @xl:grid-cols-[minmax(0,10rem)_4.5rem_minmax(0,1fr)]">
       <span className="flex min-w-0 items-center gap-2 text-[13px] font-medium">
         <DomainDot domainId={effect.domainId} className="size-1.5" />
         <span className="truncate">{effect.name}</span>
@@ -125,7 +128,7 @@ function EffectRow({ effect }: { effect: SupplierEffectView }) {
       <span className="num text-right text-[12px]" style={{ color: signColor(effect.priceEffectUsd) }}>
         {signedUsd(effect.priceEffectUsd)}
       </span>
-      <span title={route} className="col-span-2 truncate text-[11px] text-ink-3 sm:col-span-1">
+      <span title={route} className="col-span-2 truncate text-[11px] text-ink-3 @xl:col-span-1">
         {route}
       </span>
     </li>
